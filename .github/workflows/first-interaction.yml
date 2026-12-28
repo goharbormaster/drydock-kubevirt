@@ -1,9 +1,13 @@
 name: First interaction
 
+# pull_request, not pull_request_target: GitHub restricts
+# pull_request_target on public repositories by default, which made
+# this workflow fail at startup. Same-repo PRs get a write token
+# from pull_request (this single-maintainer org takes no fork PRs).
 on:
   issues:
     types: [opened]
-  pull_request_target:
+  pull_request:
     types: [opened]
 
 permissions:
@@ -13,11 +17,19 @@ permissions:
 jobs:
   welcome:
     runs-on: ubuntu-latest
+    # Never greet the maintainer: the action's search-index check makes
+    # every new PR look like a first one. Skip fork PRs too: they get a
+    # read-only token, so the welcome comment would fail (no fork PRs are
+    # taken here). Issue events have no pull_request context.
+    if: >-
+      github.actor != 'JoePeach88' &&
+      (github.event_name == 'issues' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/first-interaction@v3
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: |
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
             👋 Thanks for opening your first issue in HarborMaster!
 
             A few quick pointers:
@@ -29,7 +41,7 @@ jobs:
             - HarborMaster is maintained by a single human on a
               best-effort basis — thanks for your patience
 
-          pr-message: |
+          pr_message: |
             👋 Thanks for opening your first pull request in HarborMaster!
 
             A few quick pointers:

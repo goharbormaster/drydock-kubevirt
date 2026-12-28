@@ -7,16 +7,10 @@ env:
   GIT_DEFAULT_HASH: sha256
 
 on:
-  # Docs-only changes (markdown, changelogs, contributor metadata)
-  # skip CI — no plugin code is affected. Any code/workflow change
-  # in the same push/PR still triggers the full suite.
-  push:
-    paths-ignore:
-      - "*.md"
-      - "**/*.md"
-      - "changelogs/**"
-      - ".all-contributorsrc"
-      - "LICENSE"
+  # PR-only: branch pushes do not run CI; tag pushes run the release
+  # workflow. Docs-only changes (markdown, changelogs, contributor
+  # metadata) skip CI too — no plugin code is affected. Any code/workflow
+  # change in the same PR still triggers the full suite.
   pull_request:
     paths-ignore:
       - "*.md"
@@ -36,8 +30,9 @@ permissions:
 
 jobs:
   build:
-    name: "KubeVirt drydock (vet, race tests, cross-builds)"
+    name: "KubeVirt drydock (vet, race tests, cross-builds, actionlint)"
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Init git for SHA-256
         run: |
@@ -80,9 +75,13 @@ jobs:
       - name: cross-builds
         working-directory: drydock
         run: |
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o /tmp/kubevirt-drydock.hdp .
-          CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -o /tmp/kubevirt-drydock-windows-arm64.hdp .
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/kubevirt-drydock-linux-arm64.hdp .
-          test -s /tmp/kubevirt-drydock.hdp
-          test -s /tmp/kubevirt-drydock-linux-arm64.hdp
-          test -s /tmp/kubevirt-drydock-windows-arm64.hdp
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o /tmp/kubevirt.hdp .
+          CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -o /tmp/kubevirt-windows-arm64.hdp .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/kubevirt-linux-arm64.hdp .
+          test -s /tmp/kubevirt.hdp
+          test -s /tmp/kubevirt-linux-arm64.hdp
+          test -s /tmp/kubevirt-windows-arm64.hdp
+      # Workflow changes can otherwise only be exercised by a real run.
+      - name: actionlint
+        working-directory: drydock
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12

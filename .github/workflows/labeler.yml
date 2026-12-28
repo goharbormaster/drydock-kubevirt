@@ -1,7 +1,11 @@
 name: Labeler
 
+# pull_request, not pull_request_target: GitHub restricts
+# pull_request_target on public repositories by default, which made
+# this workflow fail at startup. Same-repo PRs get a write token
+# from pull_request (this single-maintainer org takes no fork PRs).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -12,6 +16,9 @@ jobs:
   labeler:
     name: Label pull request
     runs-on: ubuntu-latest
+    # Fork PRs get a read-only token, so the action would fail: skip
+    # them (this org takes no fork PRs).
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/labeler@v7
         with:
